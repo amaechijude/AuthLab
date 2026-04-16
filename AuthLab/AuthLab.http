@@ -1,0 +1,30 @@
+@AuthLab_HostAddress = https://localhost:7128
+
+GET {{AuthLab_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+POST {{AuthLab_HostAddress}}/auth/register
+
+###
+
+POST {{AuthLab_HostAddress}}/auth/forgot-password
+
+###
+
+POST {{AuthLab_HostAddress}}/auth/login
+
+###
+
+POST {{AuthLab_HostAddress}}/auth/register
+
+###
+
+POST {{AuthLab_HostAddress}}/auth/reset-password
+
+###
+
+POST {{AuthLab_HostAddress}}/auth/verify
+
+###
