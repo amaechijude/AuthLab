@@ -88,7 +88,7 @@ public class VerifyOtpService(
         );
     }
 
-    public async Task<ApiResponse<RegisterResponse>> ConfirmEmailAsync(
+    public async Task<ApiResponse<ResetPassowrdResponse>> ConfirmEmailAsync(
         ConfirmEmailRequest request,
         CancellationToken ct
     )
@@ -96,21 +96,21 @@ public class VerifyOtpService(
         var otp = request.Otp.Trim();
 
         if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
-            return ApiResponse<RegisterResponse>.BadRequest("Invalid Otp");
+            return ApiResponse<ResetPassowrdResponse>.BadRequest("Invalid Otp");
 
         if (request.Id == Guid.Empty)
-            return ApiResponse<RegisterResponse>.BadRequest("Session Expired");
+            return ApiResponse<ResetPassowrdResponse>.BadRequest("Session Expired");
 
         var vCode = await GetVerificationCodeFromCacheAsync(request.Id, otp, ct);
         if (vCode is null || vCode.OtpType != OtpType.Registration || vCode.IsExpired)
         {
-            return ApiResponse<RegisterResponse>.BadRequest("Expired or invalid Otp");
+            return ApiResponse<ResetPassowrdResponse>.BadRequest("Expired or invalid Otp");
         }
 
         var user = await context.Users.FindAsync([vCode.Id], cancellationToken: ct);
         if (user is null)
         {
-            return ApiResponse<RegisterResponse>.BadRequest("Expired or invalid Otp");
+            return ApiResponse<ResetPassowrdResponse>.BadRequest("Expired or invalid Otp");
         }
         user.MarkEmailConfirmed();
 
@@ -118,8 +118,8 @@ public class VerifyOtpService(
 
         await context.SaveChangesAsync(ct);
 
-        return ApiResponse<RegisterResponse>.Success(
-            new RegisterResponse("Email confirmed, you can now login")
+        return ApiResponse<ResetPassowrdResponse>.Success(
+            new ResetPassowrdResponse("Email confirmed, you can now login")
         );
     }
 
@@ -150,12 +150,8 @@ public class VerifyOtpService(
     private async Task DeleteVerificationCode(Guid id, CancellationToken cancellationToken)
     {
         await Task.WhenAll(
-            [
-                hybridCache.RemoveAsync(CacheKeys.VerificationCode(id), cancellationToken).AsTask(),
-                context
-                    .VerificationCodes.Where(v => v.Id == id)
-                    .ExecuteDeleteAsync(cancellationToken),
-            ]
+            hybridCache.RemoveAsync(CacheKeys.VerificationCode(id), cancellationToken).AsTask(),
+            context.VerificationCodes.Where(v => v.Id == id).ExecuteDeleteAsync(cancellationToken)
         );
     }
 }

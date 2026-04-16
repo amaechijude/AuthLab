@@ -10,7 +10,7 @@ namespace AuthLab.Features.Auth;
 
 public sealed record ForgotPasswordRequest(string Email);
 
-public sealed record ForgotPasswordResponse(string Message);
+public sealed record ForgotPasswordResponse(string Message, Guid OtpId);
 
 public class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRequest>
 {
@@ -62,11 +62,13 @@ public class ForgotPasswordService(
         );
 
         await context.SaveChangesAsync(ct);
+
         // dispatch otp
-        logger.LogInformation("Your verification code is {code}", vCode.Value);
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation("Your verification code is {code}", vCode.Value);
 
         return ApiResponse<ForgotPasswordResponse>.Success(
-            new ForgotPasswordResponse("Check your email for otp")
+            new ForgotPasswordResponse("Check your email for otp", vCode.Id)
         );
     }
 }

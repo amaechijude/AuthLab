@@ -1,27 +1,38 @@
-@AuthLab_HostAddress = https://localhost:7128
-
-GET {{AuthLab_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
+@AuthLab_HostAddress = http://localhost:5185
 
 POST {{AuthLab_HostAddress}}/auth/register
+Content-Type: application/json
+
+
+{
+    "email": "test@example.com",
+    "password": "Password123!",
+    "confirmPassword": "Password123!"
+}
 
 ###
 
 POST {{AuthLab_HostAddress}}/auth/forgot-password
+Content-Type: application/json
+
+{
+    "email": "test@example.com"
+}
 
 ###
 
 POST {{AuthLab_HostAddress}}/auth/login
+Content-Type: application/json
 
-###
-
-POST {{AuthLab_HostAddress}}/auth/register
+{
+    "email": "test@example.com",
+    "password": "Password123!"
+}
 
 ###
 
 POST {{AuthLab_HostAddress}}/auth/reset-password
+Content-Type: application/json
 
 ###
 

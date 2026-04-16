@@ -1,31 +1,25 @@
-using System.Security.Claims;
-using System.Text;
+using AuthLab.Common.Exceptions;
 using AuthLab.Data;
-using AuthLab.Entities;
 using AuthLab.Features.Auth;
+using AuthLab.Features.cache;
 using FluentValidation;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.
+    Services.AddValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
-builder.Services.AddHybridCache(options =>
-{
-    options.DefaultEntryOptions = new Microsoft.Extensions.Caching.Hybrid.HybridCacheEntryOptions
-    {
-        LocalCacheExpiration = TimeSpan.FromMinutes(20),
-        Expiration = TimeSpan.FromMinutes(30),
-    };
-});
-builder.Services.AddDatabaseConfig();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
-builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddCacheFeature();
+builder.Services.AddDatabaseConfig();
+builder.Services.AddAuthFeature(builder.Environment);
 
 var app = builder.Build();
 
@@ -33,7 +27,10 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
+
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 

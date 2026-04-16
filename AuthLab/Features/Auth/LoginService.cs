@@ -36,7 +36,6 @@ public class LoginService(
         var validationResult = await validator.ValidateAsync(request, cancellation: ct);
         if (!validationResult.IsValid)
         {
-            var erroes = validationResult.Errors;
             return ApiResponse<LoginResponse>.Validation(validationResult.Errors);
         }
 

@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text;
+using AuthLab.Common.Exceptions;
 using AuthLab.Entities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -59,4 +59,5 @@ public class JwtOptions
     public string Audience { get; set; } = string.Empty;
 }
 
-public sealed class EmailNotVerifiedException(string message) : Exception(message);
+public sealed class EmailNotVerifiedException(string message)
+    : AppExceptions(message, System.Net.HttpStatusCode.BadRequest);

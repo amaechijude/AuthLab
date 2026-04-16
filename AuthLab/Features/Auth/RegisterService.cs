@@ -11,7 +11,7 @@ namespace AuthLab.Features.Auth;
 
 public sealed record RegisterRequest(string Email, string Password, string? ConfirmPassword);
 
-public sealed record RegisterResponse(string Message);
+public sealed record RegisterResponse(string Message, Guid OtpId);
 
 public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
 {
@@ -99,7 +99,10 @@ public sealed class RegisterService(
             logger.LogInformation("Your verification code is {code}", vCode.Value);
 
         return ApiResponse<RegisterResponse>.Success(
-            new RegisterResponse("RegistrationSuccessfull. Check your Email for confirmation")
+            new RegisterResponse(
+                "Registration successful, check your email for the confirmation code",
+                vCode.Id
+            )
         );
     }
 }
