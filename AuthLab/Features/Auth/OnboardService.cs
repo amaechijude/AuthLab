@@ -2,6 +2,7 @@ using AuthLab.Common.Data;
 using AuthLab.Common.Entities;
 using AuthLab.Features.ApiResponseFactory;
 using AuthLab.Features.Cache;
+using AuthLab.Features.Email;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -48,7 +49,7 @@ public sealed partial class OnboardService(
     AppDbContext context,
     IValidator<RegisterRequest> registerValidator,
     IValidator<ForgotPasswordRequest> forgotPasswordValidator,
-    ILogger<OnboardService> logger
+    EnqueOtpEmailService enqueOtpEmail
 )
 {
     public async Task<ApiResponse<RegisterResponse>> RegisterUserAsync(
@@ -86,7 +87,12 @@ public sealed partial class OnboardService(
         await context.SaveChangesAsync(ct);
 
         // dispatch otp
-        await DispatchOtp(plainOtp, user.Email, ct);
+        await DispatchOtp(
+            subject: "Registration Verificat",
+            plainOtp: plainOtp,
+            email: user.Email,
+            ct
+        );
 
         return ApiResponse<RegisterResponse>.Success(
             new RegisterResponse(
@@ -122,12 +128,15 @@ public sealed partial class OnboardService(
         return (otpCode.Id, plainOtp);
     }
 
-    private async Task DispatchOtp(string plainOtp, string email, CancellationToken ct)
+    private async Task DispatchOtp(
+        string subject,
+        string plainOtp,
+        string email,
+        CancellationToken cancellationToken
+    )
     {
         // dispatch otp
-        if (logger.IsEnabled(LogLevel.Information))
-            logger.LogInformation("Your verification code is {code}, {email}", plainOtp, email);
-
-        await Task.Delay(10, cancellationToken: ct);
+        var request = new EmailOtpRequest(email, plainOtp, email, subject);
+        await enqueOtpEmail.EnqueMail(request, cancellationToken);
     }
 }

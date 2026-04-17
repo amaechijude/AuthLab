@@ -10,12 +10,12 @@ public static class AuthDependencyInjection
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddAuthFeature(IHostEnvironment hostEnvironment) =>
-           services.ConfigureOptions().AddAuthServices().AddJwtAuthAndAthz(hostEnvironment);
+        public IServiceCollection AddAuthFeature(bool isDevelopment) =>
+           services.ConfigureOptions().AddAuthServices().AddJwtAuthAndAthz(isDevelopment);
 
         private IServiceCollection ConfigureOptions()
         {
-            DotNetEnv.Env.TraversePath().Load();
+            DotNetEnv.Env.Load();
 
             services
                 .Configure<JwtOptions>(options =>
@@ -73,10 +73,9 @@ public static class AuthDependencyInjection
             return services;
         }
 
-        private IServiceCollection AddJwtAuthAndAthz(IHostEnvironment hostEnvironment
-        )
+        private IServiceCollection AddJwtAuthAndAthz(bool isDevelopment)
         {
-            DotNetEnv.Env.TraversePath().Load();
+            DotNetEnv.Env.Load();
             var secretKey =
                 Environment.GetEnvironmentVariable(JwtEnv.SecretKey)
                 ?? throw new ArgumentException($"{JwtEnv.SecretKey} is missing from config");
@@ -96,7 +95,7 @@ public static class AuthDependencyInjection
                 })
                 .AddJwtBearer(beareOptions =>
                 {
-                    beareOptions.RequireHttpsMetadata = hostEnvironment.IsProduction();
+                    beareOptions.RequireHttpsMetadata = !isDevelopment;
 
                     beareOptions.TokenValidationParameters = new TokenValidationParameters
                     {

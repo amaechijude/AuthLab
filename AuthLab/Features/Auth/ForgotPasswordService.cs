@@ -33,7 +33,7 @@ public sealed partial class OnboardService
 
         var user = await context
             .Users.AsNoTracking()
-            .Select(s => new { s.Email, s.Id })
+            .Select(s => new { s.Id, s.Email })
             .FirstOrDefaultAsync(u => u.Email == request.Email, cancellationToken: ct);
 
         if (user is null)
@@ -49,8 +49,13 @@ public sealed partial class OnboardService
 
         await context.SaveChangesAsync(ct);
 
-        // dispatch otp
-        await DispatchOtp(plainOtp, user.Email, ct);
+        // dispatch otp // dispatch otp
+        await DispatchOtp(
+            subject: "Registration Verificat",
+            plainOtp: plainOtp,
+            email: user.Email,
+            ct
+        );
 
         return ApiResponse<ForgotPasswordResponse>.Success(
             new ForgotPasswordResponse("Check your email for otp", otpId)

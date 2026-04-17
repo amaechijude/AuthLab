@@ -2,6 +2,7 @@ using AuthLab.Common.Data;
 using AuthLab.Common.Exceptions;
 using AuthLab.Features.Auth;
 using AuthLab.Features.cache;
+using AuthLab.Features.Email;
 using FluentValidation;
 using Scalar.AspNetCore;
 
@@ -18,7 +19,8 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddCacheFeature();
 builder.Services.AddDatabaseConfig();
-builder.Services.AddAuthFeature(builder.Environment);
+builder.Services.AddAuthFeature(builder.Environment.IsDevelopment());
+builder.Services.AddEmailFeature();
 
 var app = builder.Build();
 
