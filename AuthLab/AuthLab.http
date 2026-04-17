@@ -3,9 +3,8 @@
 POST {{AuthLab_HostAddress}}/auth/register
 Content-Type: application/json
 
-
 {
-    "email": "test@example.com",
+    "email": "testt@example.com",
     "password": "Password123!",
     "confirmPassword": "Password123!"
 }
@@ -25,7 +24,7 @@ POST {{AuthLab_HostAddress}}/auth/login
 Content-Type: application/json
 
 {
-    "email": "test@example.com",
+    "email": "testt@example.com",
     "password": "Password123!"
 }
 
@@ -37,5 +36,14 @@ Content-Type: application/json
 ###
 
 POST {{AuthLab_HostAddress}}/auth/verify
+Content-Type: application/json
 
+{
+  "otpId": "019d9c3e-666a-75a0-8e50-08b7c6b6642e",
+  "otpValue": "259704"
+}
 ###
+
+GET {{AuthLab_HostAddress}}/auth/profile
+Authorization: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJBdXRoTGFiIiwiaXNzIjoiQXV0aExhYkNsaWVudCIsImV4cCI6MTc3NjQ2MTU0NCwiaWF0IjoxNzc2NDYwNjQ0LCJzdWIiOiIwMTlkOWQyYi00OTNmLTcxN2QtOWI0ZC04NmM3MWFkMTU1NjYiLCJuYmYiOjE3NzY0NjA2NDR9.4S8BYHZCNutDUCGcXFN8ojonzcfUh3YxqFPmNKz4DOw"
+

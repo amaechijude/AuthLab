@@ -15,7 +15,7 @@ public static class AuthDependencyInjection
 
         private IServiceCollection ConfigureOptions()
         {
-            DotNetEnv.Env.Load();
+            DotNetEnv.Env.TraversePath().Load();
 
             services
                 .Configure<JwtOptions>(options =>
@@ -75,7 +75,7 @@ public static class AuthDependencyInjection
 
         private IServiceCollection AddJwtAuthAndAthz(bool isDevelopment)
         {
-            DotNetEnv.Env.Load();
+            DotNetEnv.Env.TraversePath().Load();
             var secretKey =
                 Environment.GetEnvironmentVariable(JwtEnv.SecretKey)
                 ?? throw new ArgumentException($"{JwtEnv.SecretKey} is missing from config");

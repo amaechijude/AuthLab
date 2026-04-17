@@ -28,6 +28,9 @@ namespace AuthLab.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("ExpiresOn")
                         .HasColumnType("timestamp with time zone");
 
@@ -38,9 +41,6 @@ namespace AuthLab.Migrations
 
                     b.Property<int>("OtpType")
                         .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("RefreshedOn")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");

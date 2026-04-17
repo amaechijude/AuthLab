@@ -20,6 +20,20 @@ public sealed record ResetPasswordRequest(
 
 public sealed record VerifyOtpResponse(string Message);
 
+public sealed record OtpCodeDto(
+    Guid Id,
+    string HashedValue,
+    Guid UserId,
+    DateTimeOffset CreatedOn,
+    DateTimeOffset ExpiresOn,
+    OtpType OtpType
+)
+{
+    public bool IsExpired => ExpiresOn < DateTimeOffset.UtcNow;
+    public int RemainingMinutes =>
+        Math.Max(0, (int)(ExpiresOn - DateTimeOffset.UtcNow).TotalMinutes);
+};
+
 public class ResetPassowrdValidator : AbstractValidator<ResetPasswordRequest>
 {
     private bool IsValidGuid(string id) => Guid.TryParse(id, out _);
@@ -74,7 +88,7 @@ public class VerifyOtpService(
         );
         if (vCode is null)
         {
-            return ApiResponse<VerifyOtpResponse>.BadRequest("Expired or invalid Otp");
+            return ApiResponse<VerifyOtpResponse>.BadRequest("Expired or invalid");
         }
 
         var user = await context.Users.FindAsync([vCode.Id], cancellationToken: ct);
@@ -109,15 +123,12 @@ public class VerifyOtpService(
 
         var vCode = await GetAndValidateOtpCode(otpId, OtpType.Registration, otp, ct);
         if (vCode is null)
-        {
             return ApiResponse<VerifyOtpResponse>.BadRequest("Expired or invalid Otp");
-        }
 
-        var user = await context.Users.FindAsync([vCode.Id], cancellationToken: ct);
+        var user = await context.Users.FindAsync([vCode.UserId], cancellationToken: ct);
         if (user is null)
-        {
-            return ApiResponse<VerifyOtpResponse>.BadRequest("Expired or invalid Otp");
-        }
+            return ApiResponse<VerifyOtpResponse>.BadRequest("User does not exist");
+
         user.MarkEmailConfirmed();
 
         await DeleteVerificationCode(vCode.Id, ct);
@@ -129,28 +140,21 @@ public class VerifyOtpService(
         );
     }
 
-    private async Task<OtpCode?> GetAndValidateOtpCode(
+    public async Task<OtpCodeDto?> GetAndValidateOtpCode(
         string otpId,
         OtpType otpType,
         string userSubmittedOtp,
         CancellationToken ct
     )
     {
-        if (string.IsNullOrWhiteSpace(otpId))
-            return null;
-
-        if (!Guid.TryParse(otpId, out var id))
+        if (string.IsNullOrWhiteSpace(otpId) || !Guid.TryParse(otpId, out var id))
             return null;
 
         var cacheKey = CacheKeys.VerificationCode(id);
 
-        // check cache with db fallback
-        var vCodeCache = await hybridCache.GetOrCreateAsync(
+        var cached = await hybridCache.GetOrCreateAsync<OtpCodeDto?>(
             key: cacheKey,
-            factory: async ctn =>
-                await context
-                    .VerificationCodes.AsNoTracking()
-                    .FirstOrDefaultAsync(v => v.Id == id, cancellationToken: ctn),
+            factory: async ctn => await GetOtpFactory(id, ctn),
             options: new HybridCacheEntryOptions
             {
                 Expiration = TimeSpan.FromMinutes(30),
@@ -159,24 +163,59 @@ public class VerifyOtpService(
             cancellationToken: ct
         );
 
-        if (vCodeCache is null || vCodeCache.OtpType != otpType || vCodeCache.IsExpired)
+        if (cached is null)
+        {
+            logger.LogWarning("OTP {OtpId} not found or already expired", id);
             return null;
+        }
 
-        // compare hash
-        var isValidHash = cryptographyService.IsvalidOtp(userSubmittedOtp, vCodeCache.HashedValue);
+        // guard against cache serving a code that expired while sitting in cache
+        if (cached.IsExpired)
+        {
+            logger.LogWarning("OTP {OtpId} expired at {ExpiresOn}", id, cached.ExpiresOn);
+            await DeleteVerificationCode(cached.Id, ct); // evict stale entry
+            return null;
+        }
 
-        if (isValidHash)
-            return vCodeCache;
+        if (cached.OtpType != otpType)
+        {
+            logger.LogWarning(
+                "OTP {OtpId} type mismatch: expected {Expected}, got {Actual}",
+                id,
+                otpType,
+                cached.OtpType
+            );
+            return null;
+        }
 
-        logger.LogError("Invalid hash for {hash}", vCodeCache.HashedValue);
+        var isValid = cryptographyService.IsvalidOtp(userSubmittedOtp, cached.HashedValue);
+        if (isValid)
+            return cached;
+        logger.LogWarning("OTP {OtpId} hash mismatch", id);
         return null;
+    }
+
+    private async Task<OtpCodeDto?> GetOtpFactory(Guid id, CancellationToken ct)
+    {
+        return await context
+            .OtpCodes.AsNoTracking()
+            .Where(o => o.Id == id)
+            .Select(s => new OtpCodeDto(
+                s.Id,
+                s.HashedValue,
+                s.UserId,
+                s.CreatedOn,
+                s.ExpiresOn,
+                s.OtpType
+            ))
+            .FirstOrDefaultAsync(cancellationToken: ct);
     }
 
     private async Task DeleteVerificationCode(Guid id, CancellationToken cancellationToken)
     {
         await Task.WhenAll(
             hybridCache.RemoveAsync(CacheKeys.VerificationCode(id), cancellationToken).AsTask(),
-            context.VerificationCodes.Where(v => v.Id == id).ExecuteDeleteAsync(cancellationToken)
+            context.OtpCodes.Where(v => v.Id == id).ExecuteDeleteAsync(cancellationToken)
         );
     }
 }

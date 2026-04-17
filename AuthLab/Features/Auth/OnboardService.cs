@@ -49,7 +49,8 @@ public sealed partial class OnboardService(
     AppDbContext context,
     IValidator<RegisterRequest> registerValidator,
     IValidator<ForgotPasswordRequest> forgotPasswordValidator,
-    EnqueOtpEmailService enqueOtpEmail
+    EnqueOtpEmailService enqueOtpEmail,
+    ILogger<OnboardService> logger
 )
 {
     public async Task<ApiResponse<RegisterResponse>> RegisterUserAsync(
@@ -93,7 +94,6 @@ public sealed partial class OnboardService(
             email: user.Email,
             ct
         );
-
         return ApiResponse<RegisterResponse>.Success(
             new RegisterResponse(
                 "Registration successful, check your email for the confirmation code",
@@ -111,12 +111,20 @@ public sealed partial class OnboardService(
         var (plainOtp, hashedOtp) = cryptographyService.GenerateOtp();
 
         var otpCode = OtpCode.Create(userid, hashedOtp, otpType);
-        context.VerificationCodes.Add(otpCode);
+        context.OtpCodes.Add(otpCode);
 
         var cachekey = CacheKeys.VerificationCode(otpCode.Id);
+        var cachedOtp = new OtpCodeDto(
+            otpCode.Id,
+            otpCode.HashedValue,
+            otpCode.UserId,
+            otpCode.CreatedOn,
+            otpCode.ExpiresOn,
+            otpCode.OtpType
+        );
         await hybridCache.SetAsync(
             cachekey,
-            otpCode,
+            cachedOtp,
             cancellationToken: ct,
             options: new HybridCacheEntryOptions
             {
@@ -124,6 +132,14 @@ public sealed partial class OnboardService(
                 LocalCacheExpiration = TimeSpan.FromMinutes(20),
             }
         );
+
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation(
+                "code created on {}, Expires on {} expires in {} minutes",
+                otpCode.CreatedOn,
+                otpCode.ExpiresOn,
+                cachedOtp.RemainingMinutes
+            );
 
         return (otpCode.Id, plainOtp);
     }

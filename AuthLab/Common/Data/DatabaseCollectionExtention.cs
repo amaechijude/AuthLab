@@ -42,7 +42,7 @@ public static class DatabaseServiceExxtension
             services
                 .Configure<DatabaseSettings>(options =>
                 {
-                    DotNetEnv.Env.Load();
+                    DotNetEnv.Env.TraversePath().Load();
 
                     options.Host =
                         Environment.GetEnvironmentVariable(DatabaseEnv.Host)
