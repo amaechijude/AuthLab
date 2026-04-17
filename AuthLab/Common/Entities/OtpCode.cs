@@ -1,31 +1,27 @@
-using System.Security.Cryptography;
+namespace AuthLab.Common.Entities;
 
-namespace AuthLab.Entities;
-
-public sealed class VerificationCode
+public sealed class OtpCode
 {
     public Guid Id { get; private init; }
-    public string Value { get; private set; } = string.Empty;
+    public string HashedValue { get; private set; } = string.Empty;
     public Guid UserId { get; private init; }
     public DateTimeOffset RefreshedOn { get; private init; }
     public DateTimeOffset ExpiresOn { get; private init; }
     public OtpType OtpType { get; private init; }
     public bool IsExpired => DateTimeOffset.UtcNow > ExpiresOn;
+    public int RemainingMinutes => (int)(ExpiresOn - DateTimeOffset.UtcNow).TotalMinutes;
 
-    public static VerificationCode Create(Guid userid, OtpType otpType)
+    public static OtpCode Create(Guid userid, string hashedOtp, OtpType otpType, int expiryInMinutes = 30)
     {
         var utc = DateTimeOffset.UtcNow;
-        return new VerificationCode
+        return new OtpCode
         {
             Id = Guid.CreateVersion7(),
-            Value = GenerateRandomOtp(),
+            HashedValue = hashedOtp,
             UserId = userid,
             RefreshedOn = utc,
-            ExpiresOn = utc.AddMinutes(30),
             OtpType = otpType,
+            ExpiresOn = utc.AddMinutes(expiryInMinutes + 1)
         };
     }
-
-    private static string GenerateRandomOtp() =>
-        RandomNumberGenerator.GetInt32(1_000_000).ToString("D6");
 }

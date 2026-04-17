@@ -1,5 +1,4 @@
 using AuthLab.Common.Entities;
-using AuthLab.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -9,7 +8,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
-        builder.ToTable("users");
+        builder.ToTable("Users");
 
         builder.HasKey(u => u.Id);
         builder.HasIndex(u => u.Email).IsUnique();
@@ -34,7 +33,7 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
 {
     public void Configure(EntityTypeBuilder<Role> builder)
     {
-        builder.ToTable("roles");
+        builder.ToTable("Roles");
 
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Name).IsRequired().HasMaxLength(25);
@@ -43,17 +42,16 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
     }
 }
 
-public sealed class VerificationCodeConfig : IEntityTypeConfiguration<VerificationCode>
+public sealed class OtpCodeConfig : IEntityTypeConfiguration<OtpCode>
 {
-    public void Configure(EntityTypeBuilder<VerificationCode> builder)
+    public void Configure(EntityTypeBuilder<OtpCode> builder)
     {
-        builder.ToTable("verificationCode");
+        builder.ToTable("OtpCodes");
 
         builder.HasKey(v => v.Id);
-        builder.HasIndex(v => v.Value).IsUnique();
 
         builder.Property(v => v.UserId).IsRequired();
-        builder.Property(v => v.Value).IsRequired().HasMaxLength(6).IsFixedLength();
+        builder.Property(v => v.HashedValue).IsRequired().HasMaxLength(600);
     }
 }
 

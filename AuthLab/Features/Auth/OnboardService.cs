@@ -1,6 +1,5 @@
 using AuthLab.Common.Data;
 using AuthLab.Common.Entities;
-using AuthLab.Entities;
 using AuthLab.Features.ApiResponseFactory;
 using AuthLab.Features.Cache;
 using FluentValidation;
@@ -42,12 +41,14 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
     }
 }
 
-public sealed class RegisterService(
+public sealed partial class OnboardService(
     HybridCache hybridCache,
+    CryptographyService cryptographyService,
     IPasswordHasher<User> passwordHasher,
     AppDbContext context,
-    IValidator<RegisterRequest> validator,
-    ILogger<RegisterService> logger
+    IValidator<RegisterRequest> registerValidator,
+    IValidator<ForgotPasswordRequest> forgotPasswordValidator,
+    ILogger<OnboardService> logger
 )
 {
     public async Task<ApiResponse<RegisterResponse>> RegisterUserAsync(
@@ -55,7 +56,7 @@ public sealed class RegisterService(
         CancellationToken ct
     )
     {
-        var validationResult = await validator.ValidateAsync(request, cancellation: ct);
+        var validationResult = await registerValidator.ValidateAsync(request, cancellation: ct);
         if (!validationResult.IsValid)
         {
             return ApiResponse<RegisterResponse>.Validation(validationResult.Errors);
@@ -76,25 +77,36 @@ public sealed class RegisterService(
         user.AddPasswordHash(hashedpassword);
         context.Users.Add(user);
 
-        var vCode = VerificationCode.Create(user.Id, OtpType.Registration);
-        context.VerificationCodes.Add(vCode);
+        var (otpId, plainOtp) = await GenerateAndAddOtpToDbAndCache(
+            user.Id,
+            OtpType.Registration,
+            ct
+        );
 
         await context.SaveChangesAsync(ct);
 
         // dispatch otp
-        if (logger.IsEnabled(LogLevel.Information))
-            logger.LogInformation("Your verification code is {code}", vCode.Value);
+        await DispatchOtp(plainOtp, user.Email, ct);
 
         return ApiResponse<RegisterResponse>.Success(
             new RegisterResponse(
                 "Registration successful, check your email for the confirmation code",
-                vCode.Id
+                otpId
             )
         );
     }
 
-    private async Task AddOtpCodeToCache(VerificationCode otpCode, CancellationToken ct)
+    private async Task<(
+        Guid otpid,
+        string plainOtp
+    // string hashedOtp
+    )> GenerateAndAddOtpToDbAndCache(Guid userid, OtpType otpType, CancellationToken ct)
     {
+        var (plainOtp, hashedOtp) = cryptographyService.GenerateOtp();
+
+        var otpCode = OtpCode.Create(userid, hashedOtp, otpType);
+        context.VerificationCodes.Add(otpCode);
+
         var cachekey = CacheKeys.VerificationCode(otpCode.Id);
         await hybridCache.SetAsync(
             cachekey,
@@ -106,5 +118,16 @@ public sealed class RegisterService(
                 LocalCacheExpiration = TimeSpan.FromMinutes(20),
             }
         );
+
+        return (otpCode.Id, plainOtp);
+    }
+
+    private async Task DispatchOtp(string plainOtp, string email, CancellationToken ct)
+    {
+        // dispatch otp
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation("Your verification code is {code}, {email}", plainOtp, email);
+
+        await Task.Delay(10, cancellationToken: ct);
     }
 }

@@ -1,9 +1,8 @@
-namespace AuthLab.Entities
+namespace AuthLab.Common.Entities;
+
+public enum OtpType
 {
-    public enum OtpType
-    {
-        Registration,
-        ResetPassword,
-        RoleChange,
-    }
+    Registration,
+    ResetPassword,
+    RoleChange,
 }

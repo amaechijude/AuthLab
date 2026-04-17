@@ -1,6 +1,5 @@
 using AuthLab.Common.Data;
 using AuthLab.Common.Entities;
-using AuthLab.Entities;
 using AuthLab.Features.ApiResponseFactory;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;

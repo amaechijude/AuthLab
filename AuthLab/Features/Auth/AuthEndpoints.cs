@@ -12,7 +12,7 @@ public static class AuthEndpoints
         authGroup.MapPost(
             "register",
             async (
-                [FromServices] RegisterService service,
+                [FromServices] OnboardService service,
                 [FromBody] RegisterRequest request,
                 CancellationToken ct
             ) =>
@@ -25,12 +25,12 @@ public static class AuthEndpoints
         authGroup.MapPost(
             "forgot-password",
             async (
-                [FromServices] ForgotPasswordService service,
+                [FromServices] OnboardService service,
                 [FromBody] ForgotPasswordRequest request,
                 CancellationToken ct
             ) =>
             {
-                var response = await service.HandleAsync(request, ct);
+                var response = await service.ForgotPasswordAsync(request, ct);
                 return response.ToMinimalApiResult();
             }
         );
@@ -55,7 +55,7 @@ public static class AuthEndpoints
                 CancellationToken ct
             ) =>
             {
-                var response = await service.ConfirmEmailAsync(request, ct);
+                var response = await service.ConfirmRegistrationEmailAsync(request, ct);
                 return response.ToMinimalApiResult();
             }
         );

@@ -1,10 +1,7 @@
-using AuthLab.Common.Data;
-using AuthLab.Entities;
+using AuthLab.Common.Entities;
 using AuthLab.Features.ApiResponseFactory;
-using AuthLab.Features.Cache;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Hybrid;
 
 namespace AuthLab.Features.Auth;
 
@@ -20,19 +17,17 @@ public class ForgotPasswordRequestValidator : AbstractValidator<ForgotPasswordRe
     }
 }
 
-public class ForgotPasswordService(
-    HybridCache hybridCache,
-    AppDbContext context,
-    IValidator<ForgotPasswordRequest> validator,
-    ILogger<ForgotPasswordService> logger
-)
+public sealed partial class OnboardService
 {
-    public async Task<ApiResponse<ForgotPasswordResponse>> HandleAsync(
+    public async Task<ApiResponse<ForgotPasswordResponse>> ForgotPasswordAsync(
         ForgotPasswordRequest request,
         CancellationToken ct
     )
     {
-        var validationResult = await validator.ValidateAsync(request, cancellation: ct);
+        var validationResult = await forgotPasswordValidator.ValidateAsync(
+            request,
+            cancellation: ct
+        );
         if (!validationResult.IsValid)
             return ApiResponse<ForgotPasswordResponse>.Validation(validationResult.Errors);
 
@@ -46,29 +41,19 @@ public class ForgotPasswordService(
                 "Account with this email does not exist"
             );
 
-        var vCode = VerificationCode.Create(user.Id, OtpType.ResetPassword);
-        context.VerificationCodes.Add(vCode);
-
-        var cachekey = CacheKeys.VerificationCode(vCode.Id);
-        await hybridCache.SetAsync(
-            cachekey,
-            vCode,
-            cancellationToken: ct,
-            options: new HybridCacheEntryOptions
-            {
-                Expiration = TimeSpan.FromMinutes(30),
-                LocalCacheExpiration = TimeSpan.FromMinutes(20),
-            }
+        var (otpId, plainOtp) = await GenerateAndAddOtpToDbAndCache(
+            user.Id,
+            OtpType.Registration,
+            ct
         );
 
         await context.SaveChangesAsync(ct);
 
         // dispatch otp
-        if (logger.IsEnabled(LogLevel.Information))
-            logger.LogInformation("Your verification code is {code}", vCode.Value);
+        await DispatchOtp(plainOtp, user.Email, ct);
 
         return ApiResponse<ForgotPasswordResponse>.Success(
-            new ForgotPasswordResponse("Check your email for otp", vCode.Id)
+            new ForgotPasswordResponse("Check your email for otp", otpId)
         );
     }
 }
