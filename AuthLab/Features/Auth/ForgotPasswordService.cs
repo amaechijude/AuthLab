@@ -1,4 +1,4 @@
-using AuthLab.Data;
+using AuthLab.Common.Data;
 using AuthLab.Entities;
 using AuthLab.Features.ApiResponseFactory;
 using AuthLab.Features.Cache;

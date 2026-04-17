@@ -1,6 +1,6 @@
-using AuthLab.Entities;
+using AuthLab.Common.Entities;
 
-namespace AuthLab.Data;
+namespace AuthLab.Common.Data;
 
 public static class CustomAppRoles
 {

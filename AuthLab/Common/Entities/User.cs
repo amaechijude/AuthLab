@@ -1,11 +1,11 @@
-namespace AuthLab.Entities;
+namespace AuthLab.Common.Entities;
 
 public sealed class User
 {
     public Guid Id { get; private init; }
     public string Email { get; private init; } = string.Empty;
     public string NormalizedEmail { get; private init; } = string.Empty;
-    public bool EmailConfirmed { get; private set; } = false;
+    public bool EmailConfirmed { get; private set; }
     public string PasswordHash { get; private set; } = string.Empty;
     public DateTimeOffset LastPasswordChange { get; private set; }
     public DateTimeOffset CreatedAt { get; private init; }
@@ -19,7 +19,7 @@ public sealed class User
         {
             Id = Guid.CreateVersion7(),
             Email = email,
-            NormalizedEmail = email.ToLowerInvariant(),
+            NormalizedEmail = email.ToLowerInvariant().Trim(),
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
             LastPasswordChange = DateTimeOffset.UtcNow,

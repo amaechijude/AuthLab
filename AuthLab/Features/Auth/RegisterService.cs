@@ -1,4 +1,5 @@
-using AuthLab.Data;
+using AuthLab.Common.Data;
+using AuthLab.Common.Entities;
 using AuthLab.Entities;
 using AuthLab.Features.ApiResponseFactory;
 using AuthLab.Features.Cache;
@@ -72,25 +73,11 @@ public sealed class RegisterService(
 
         var user = User.Create(request.Email);
         var hashedpassword = passwordHasher.HashPassword(user, request.Password);
-
         user.AddPasswordHash(hashedpassword);
-
         context.Users.Add(user);
 
         var vCode = VerificationCode.Create(user.Id, OtpType.Registration);
         context.VerificationCodes.Add(vCode);
-
-        var cachekey = CacheKeys.VerificationCode(vCode.Id);
-        await hybridCache.SetAsync(
-            cachekey,
-            vCode,
-            cancellationToken: ct,
-            options: new HybridCacheEntryOptions
-            {
-                Expiration = TimeSpan.FromMinutes(30),
-                LocalCacheExpiration = TimeSpan.FromMinutes(20),
-            }
-        );
 
         await context.SaveChangesAsync(ct);
 
@@ -103,6 +90,21 @@ public sealed class RegisterService(
                 "Registration successful, check your email for the confirmation code",
                 vCode.Id
             )
+        );
+    }
+
+    private async Task AddOtpCodeToCache(VerificationCode otpCode, CancellationToken ct)
+    {
+        var cachekey = CacheKeys.VerificationCode(otpCode.Id);
+        await hybridCache.SetAsync(
+            cachekey,
+            otpCode,
+            cancellationToken: ct,
+            options: new HybridCacheEntryOptions
+            {
+                Expiration = TimeSpan.FromMinutes(30),
+                LocalCacheExpiration = TimeSpan.FromMinutes(20),
+            }
         );
     }
 }

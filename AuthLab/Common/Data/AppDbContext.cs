@@ -1,7 +1,8 @@
+using AuthLab.Common.Entities;
 using AuthLab.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace AuthLab.Data;
+namespace AuthLab.Common.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

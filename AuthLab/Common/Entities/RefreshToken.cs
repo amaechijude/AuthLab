@@ -1,4 +1,4 @@
-namespace AuthLab.Entities;
+namespace AuthLab.Common.Entities;
 
 public class RefreshToken
 {

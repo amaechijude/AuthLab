@@ -1,8 +1,9 @@
+using AuthLab.Common.Entities;
 using AuthLab.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace AuthLab.Data;
+namespace AuthLab.Common.Data;
 
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {

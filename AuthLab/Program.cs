@@ -1,5 +1,5 @@
+using AuthLab.Common.Data;
 using AuthLab.Common.Exceptions;
-using AuthLab.Data;
 using AuthLab.Features.Auth;
 using AuthLab.Features.cache;
 using FluentValidation;
@@ -10,8 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.
-    Services.AddValidation();
+builder.Services.AddValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

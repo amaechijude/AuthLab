@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace AuthLab.Data;
+namespace AuthLab.Common.Data;
 
 public static class DatabaseServiceExxtension
 {
@@ -8,7 +8,7 @@ public static class DatabaseServiceExxtension
     {
         DotNetEnv.Env.TraversePath().Load();
 
-        string connectionString =
+        var connectionString =
             Environment.GetEnvironmentVariable("CONNECTION_STRING")
             ?? throw new ArgumentException("Connection String");
 
