@@ -480,4 +480,5 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+# error.md
 error.md

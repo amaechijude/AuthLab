@@ -41,27 +41,27 @@ public static class EmailDependencyInjection
                 DotNetEnv.Env.Load();
 
                 options.SmtpHost =
-                    Environment.GetEnvironmentVariable("SMPT_HOST")
+                    Environment.GetEnvironmentVariable("SMTP_HOST")
                     ?? throw new ArgumentException("SMPTp_HOST mising from config");
 
                 options.SmtpPort =
-                    Environment.GetEnvironmentVariable("SMPT_PORT")
+                    Environment.GetEnvironmentVariable("SMTP_PORT")
                     ?? throw new ArgumentException("SMPTP_PORT mising from config");
 
                 options.Username =
-                    Environment.GetEnvironmentVariable("SMPT_USERNAME")
+                    Environment.GetEnvironmentVariable("SMTP_USERNAME")
                     ?? throw new ArgumentException("SMPTP_USERNAME mising from config");
 
                 options.Password =
-                    Environment.GetEnvironmentVariable("SMPT_PASSWORD")
+                    Environment.GetEnvironmentVariable("SMTP_PASSWORD")
                     ?? throw new ArgumentException("SMPT_PASSWORD mising from config");
 
                 options.FromEmail =
-                    Environment.GetEnvironmentVariable("SMPT_FROM_EMAIL")
+                    Environment.GetEnvironmentVariable("SMTP_FROM_EMAIL")
                     ?? throw new ArgumentException("SMPT_FROM_EMAIL mising from config");
 
                 options.FromName =
-                    Environment.GetEnvironmentVariable("SMPT_FROM_NAME")
+                    Environment.GetEnvironmentVariable("SMTP_FROM_NAME")
                     ?? throw new ArgumentException("SMPT_FROM_NAME mising from config");
 
                 options.TimeoutInSeconds = 30;
