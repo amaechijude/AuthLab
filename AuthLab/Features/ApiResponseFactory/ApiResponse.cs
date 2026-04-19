@@ -28,7 +28,7 @@ public class ApiResponse<T>
     public static ApiResponse<T> NoContent() => new();
 
     // Failure
-    public static ApiResponse<T> Failure(ApiError error) => new(error);
+    private static ApiResponse<T> Failure(ApiError error) => new(error);
 
     public static ApiResponse<T> BadRequest(string message) =>
         Failure(new ApiError("Bad Request", message, 400));
@@ -51,6 +51,9 @@ public class ApiResponse<T>
 
     public static ApiResponse<T> NotFound(string message) =>
         Failure(new ApiError("forbidden", message, 404));
+
+    public static ApiResponse<T> TooManyRequest(string message) =>
+        Failure(new ApiError("Too Many Request", message, 429));
 }
 
 public sealed record ApiError(

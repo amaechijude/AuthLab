@@ -13,14 +13,14 @@ namespace AuthLab.Migrations
             migrationBuilder.RenameColumn(
                 name: "RefreshedOn",
                 table: "OtpCodes",
-                newName: "CreatedOn");
+                newName: "GeneratedOn");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.RenameColumn(
-                name: "CreatedOn",
+                name: "GeneratedOn",
                 table: "OtpCodes",
                 newName: "RefreshedOn");
         }

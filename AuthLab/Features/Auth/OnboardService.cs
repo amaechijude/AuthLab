@@ -1,6 +1,7 @@
 using AuthLab.Common.Data;
 using AuthLab.Common.Entities;
 using AuthLab.Features.ApiResponseFactory;
+using AuthLab.Features.Auth.Interface;
 using AuthLab.Features.Cache;
 using AuthLab.Features.Email;
 using FluentValidation;
@@ -47,22 +48,23 @@ public sealed partial class OnboardService(
     CryptographyService cryptographyService,
     IPasswordHasher<User> passwordHasher,
     AppDbContext context,
-    IValidator<RegisterRequest> registerValidator,
-    IValidator<ForgotPasswordRequest> forgotPasswordValidator,
     EnqueOtpEmailService enqueOtpEmail,
     ILogger<OnboardService> logger
-)
+) : IOnboardService
 {
     public async Task<ApiResponse<RegisterResponse>> RegisterUserAsync(
         RegisterRequest request,
         CancellationToken ct
     )
     {
+        var registerValidator = new RegisterRequestValidator();
+
         var validationResult = await registerValidator.ValidateAsync(request, cancellation: ct);
         if (!validationResult.IsValid)
         {
             return ApiResponse<RegisterResponse>.Validation(validationResult.Errors);
         }
+
         var exixtingUser = await context.Users.AnyAsync(
             u => u.Email == request.Email,
             cancellationToken: ct
@@ -82,6 +84,7 @@ public sealed partial class OnboardService(
         var (otpId, plainOtp) = await GenerateAndAddOtpToDbAndCache(
             user.Id,
             OtpType.Registration,
+            user.Email,
             ct
         );
 
@@ -102,25 +105,28 @@ public sealed partial class OnboardService(
         );
     }
 
-    private async Task<(
-        Guid otpid,
-        string plainOtp
-    // string hashedOtp
-    )> GenerateAndAddOtpToDbAndCache(Guid userid, OtpType otpType, CancellationToken ct)
+    private async Task<(Guid otpid, string plainOtp)> GenerateAndAddOtpToDbAndCache(
+        Guid userid,
+        OtpType otpType,
+        string userEmail,
+        CancellationToken ct
+    )
     {
         var (plainOtp, hashedOtp) = cryptographyService.GenerateOtp();
 
-        var otpCode = OtpCode.Create(userid, hashedOtp, otpType);
+        var otpCode = OtpCode.Create(userid, hashedOtp, otpType, userEmail);
         context.OtpCodes.Add(otpCode);
 
-        var cachekey = CacheKeys.VerificationCode(otpCode.Id);
+        var cachekey = CacheKeys.OtpCode(otpCode.Id);
         var cachedOtp = new OtpCodeDto(
             otpCode.Id,
             otpCode.HashedValue,
             otpCode.UserId,
-            otpCode.CreatedOn,
+            otpCode.GeneratedOn,
             otpCode.ExpiresOn,
-            otpCode.OtpType
+            otpCode.OtpType,
+            otpCode.RetryAttempt,
+            otpCode.UserEmail
         );
         await hybridCache.SetAsync(
             cachekey,
@@ -135,8 +141,8 @@ public sealed partial class OnboardService(
 
         if (logger.IsEnabled(LogLevel.Information))
             logger.LogInformation(
-                "code created on {}, Expires on {} expires in {} minutes",
-                otpCode.CreatedOn,
+                "Code created on {GeneratedOn}, expires on {ExpiresOn}, expires in {RemainingMinutes} minutes",
+                otpCode.GeneratedOn,
                 otpCode.ExpiresOn,
                 cachedOtp.RemainingMinutes
             );

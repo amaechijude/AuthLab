@@ -24,6 +24,8 @@ public sealed partial class OnboardService
         CancellationToken ct
     )
     {
+        var forgotPasswordValidator = new ForgotPasswordRequestValidator();
+
         var validationResult = await forgotPasswordValidator.ValidateAsync(
             request,
             cancellation: ct
@@ -44,6 +46,7 @@ public sealed partial class OnboardService
         var (otpId, plainOtp) = await GenerateAndAddOtpToDbAndCache(
             user.Id,
             OtpType.Registration,
+            request.Email,
             ct
         );
 

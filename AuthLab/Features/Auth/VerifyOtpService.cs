@@ -24,12 +24,19 @@ public sealed record OtpCodeDto(
     Guid Id,
     string HashedValue,
     Guid UserId,
-    DateTimeOffset CreatedOn,
+    DateTimeOffset GeneratedOn,
     DateTimeOffset ExpiresOn,
-    OtpType OtpType
+    OtpType OtpType,
+    int RetryAttempt,
+    string UserEmail
 )
 {
     public bool IsExpired => ExpiresOn < DateTimeOffset.UtcNow;
+
+    public bool HasCooleedDown => DateTimeOffset.UtcNow > GeneratedOn.AddMinutes(3);
+    public int RetryInSeconds =>
+        Math.Max(0, (int)(GeneratedOn.AddMinutes(3) - DateTimeOffset.UtcNow).TotalSeconds);
+
     public int RemainingMinutes =>
         Math.Max(0, (int)(ExpiresOn - DateTimeOffset.UtcNow).TotalMinutes);
 };
@@ -140,7 +147,7 @@ public class VerifyOtpService(
         );
     }
 
-    public async Task<OtpCodeDto?> GetAndValidateOtpCode(
+    private async Task<OtpCodeDto?> GetAndValidateOtpCode(
         string otpId,
         OtpType otpType,
         string userSubmittedOtp,
@@ -150,7 +157,7 @@ public class VerifyOtpService(
         if (string.IsNullOrWhiteSpace(otpId) || !Guid.TryParse(otpId, out var id))
             return null;
 
-        var cacheKey = CacheKeys.VerificationCode(id);
+        var cacheKey = CacheKeys.OtpCode(id);
 
         var cached = await hybridCache.GetOrCreateAsync<OtpCodeDto?>(
             key: cacheKey,
@@ -204,9 +211,11 @@ public class VerifyOtpService(
                 s.Id,
                 s.HashedValue,
                 s.UserId,
-                s.CreatedOn,
+                s.GeneratedOn,
                 s.ExpiresOn,
-                s.OtpType
+                s.OtpType,
+                s.RetryAttempt,
+                s.UserEmail
             ))
             .FirstOrDefaultAsync(cancellationToken: ct);
     }
@@ -214,7 +223,7 @@ public class VerifyOtpService(
     private async Task DeleteVerificationCode(Guid id, CancellationToken cancellationToken)
     {
         await Task.WhenAll(
-            hybridCache.RemoveAsync(CacheKeys.VerificationCode(id), cancellationToken).AsTask(),
+            hybridCache.RemoveAsync(CacheKeys.OtpCode(id), cancellationToken).AsTask(),
             context.OtpCodes.Where(v => v.Id == id).ExecuteDeleteAsync(cancellationToken)
         );
     }

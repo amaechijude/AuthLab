@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="AuthLab.Test/AuthLab.Test.csproj" Id="37723438-cc7c-4dff-878c-aea4650faeb4" />
   <Project Path="AuthLab/AuthLab.csproj" />
 </Solution>
