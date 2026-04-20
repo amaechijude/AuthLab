@@ -35,9 +35,7 @@ public class LoginService(
     {
         var validationResult = await validator.ValidateAsync(request, cancellation: ct);
         if (!validationResult.IsValid)
-        {
             return ApiResponse<LoginResponse>.Validation(validationResult.Errors);
-        }
 
         var user = await context
             .Users.AsNoTracking()
@@ -48,7 +46,7 @@ public class LoginService(
             return ApiResponse<LoginResponse>.BadRequest("Invalid Credentials");
 
         if (!user.EmailConfirmed)
-            return ApiResponse<LoginResponse>.BadRequest("EMail not comfirmed");
+            return ApiResponse<LoginResponse>.BadRequest("Email not confirmed");
 
         var verifyPassword = passwordHasher.VerifyHashedPassword(
             user: user,

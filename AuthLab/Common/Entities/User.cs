@@ -12,6 +12,7 @@ public sealed class User
     public DateTimeOffset UpdatedAt { get; private set; }
     public ICollection<Role> Roles { get; set; } = [];
     public ICollection<RefreshToken> RefreshTokens { get; set; } = [];
+    public ICollection<OauthAccount> OauthAccounts { get; set; } = [];
 
     public static User Create(string email)
     {

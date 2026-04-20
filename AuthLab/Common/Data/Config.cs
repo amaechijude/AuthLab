@@ -26,6 +26,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .WithOne(r => r.User)
             .HasForeignKey(r => r.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder
+            .HasMany(u => u.OauthAccounts)
+            .WithOne(r => r.User)
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -65,5 +71,18 @@ public sealed class RefreshTokenConfig : IEntityTypeConfiguration<RefreshToken>
 
         builder.HasIndex(r => r.Value).IsUnique();
         builder.Property(r => r.Value).IsRequired().HasMaxLength(65);
+    }
+}
+
+public sealed class OauthAccountConfiguration : IEntityTypeConfiguration<OauthAccount>
+{
+    public void Configure(EntityTypeBuilder<OauthAccount> builder)
+    {
+        builder.ToTable("OauthAccounts");
+        builder.HasKey(o => o.Id);
+        builder.HasIndex(o => new { o.Provider, o.ProviderUserSubject }).IsUnique();
+        builder.Property(o => o.ProviderUserSubject).HasMaxLength(255);
+
+        builder.Property(o => o.Provider).HasConversion<string>();
     }
 }

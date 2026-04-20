@@ -31,7 +31,7 @@ public class ApiResponse<T>
     private static ApiResponse<T> Failure(ApiError error) => new(error);
 
     public static ApiResponse<T> BadRequest(string message) =>
-        Failure(new ApiError("Bad Request", message, 400));
+        Failure(new ApiError("Bad Request", message, StatusCodes.Status400BadRequest));
 
     public static ApiResponse<T> Validation(
         List<FluentValidation.Results.ValidationFailure> validationFailures
@@ -41,19 +41,24 @@ public class ApiResponse<T>
             .GroupBy(e => e.PropertyName)
             .ToDictionary(e => e.Key, e => e.Select(m => m.ErrorMessage).ToArray());
         return Failure(
-            new ApiError("Validation Error", "One Or more validation Failed", 422, errorFields)
+            new ApiError(
+                "Validation Error",
+                "One Or more validation Failed",
+                StatusCodes.Status422UnprocessableEntity,
+                errorFields
+            )
         );
     }
 
     public static ApiResponse<T> Forbidden(
         string message = "You do not have permission to view this resource"
-    ) => Failure(new ApiError("forbidden", message, 403));
+    ) => Failure(new ApiError("forbidden", message, StatusCodes.Status403Forbidden));
 
     public static ApiResponse<T> NotFound(string message) =>
-        Failure(new ApiError("forbidden", message, 404));
+        Failure(new ApiError("Not Found", message, StatusCodes.Status404NotFound));
 
     public static ApiResponse<T> TooManyRequest(string message) =>
-        Failure(new ApiError("Too Many Request", message, 429));
+        Failure(new ApiError("Too Many Request", message, StatusCodes.Status429TooManyRequests));
 }
 
 public sealed record ApiError(

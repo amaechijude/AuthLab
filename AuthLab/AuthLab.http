@@ -1,4 +1,4 @@
-@AuthLab_HostAddress = http://localhost:5185
+@AuthLab_HostAddress =  http://localhost:5185
 
 POST {{AuthLab_HostAddress}}/auth/register
 Content-Type: application/json
@@ -45,5 +45,9 @@ Content-Type: application/json
 ###
 
 GET {{AuthLab_HostAddress}}/auth/profile
-Authorization: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJBdXRoTGFiIiwiaXNzIjoiQXV0aExhYkNsaWVudCIsImV4cCI6MTc3NjQ2MTU0NCwiaWF0IjoxNzc2NDYwNjQ0LCJzdWIiOiIwMTlkOWQyYi00OTNmLTcxN2QtOWI0ZC04NmM3MWFkMTU1NjYiLCJuYmYiOjE3NzY0NjA2NDR9.4S8BYHZCNutDUCGcXFN8ojonzcfUh3YxqFPmNKz4DOw"
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJBdXRoTGFiIiwiaXNzIjoiQXV0aExhYkNsaWVudCIsImV4cCI6MTc3NjY5MzQ4NiwiaWF0IjoxNzc2NjkyNTg2LCJzdWIiOiIwMTlkOWQyYi00OTNmLTcxN2QtOWI0ZC04NmM3MWFkMTU1NjYiLCJuYmYiOjE3NzY2OTI1ODZ9.BT30NVrqjGoxVJWhzOHePdZLhJNt0Rrls4ud4m7-0gU
+###
 
+POST {{AuthLab_HostAddress}}/auth/resend-otp
+
+###

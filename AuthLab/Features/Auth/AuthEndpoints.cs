@@ -1,11 +1,12 @@
 using AuthLab.Features.ApiResponseFactory;
+using AuthLab.Features.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AuthLab.Features.Auth;
 
 public static class AuthEndpoints
 {
-    public static IEndpointRouteBuilder Map(IEndpointRouteBuilder app)
+    public static void MapAuthenticationEndpoints(this WebApplication app)
     {
         var authGroup = app.MapGroup("auth").WithTags("Authentication");
 
@@ -69,7 +70,8 @@ public static class AuthEndpoints
                 var response = await service.LoginAsync(request, ct);
                 return response.ToMinimalApiResult();
             }
-        );
+        )
+            .RequireRateLimiting(RateLimitPolicyKeys.loginTokenBucket);
         authGroup.MapPost(
             "verify",
             async (
@@ -100,6 +102,21 @@ public static class AuthEndpoints
                 return response.ToMinimalApiResult();
             }
         );
-        return authGroup;
+
+        authGroup.MapPost(
+            "resend-otp",
+            async (
+                [FromServices] ResendOtpService service,
+                [FromBody] ResendOtpRequest? request,
+                CancellationToken ct
+            ) =>
+            {
+                if (request is null)
+                    return Results.BadRequest(new { Message = "Invalid request payload." });
+
+                var response = await service.HandleAsync(request, ct);
+                return response.ToMinimalApiResult();
+            }
+        );
     }
 }

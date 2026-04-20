@@ -6,3 +6,15 @@ public enum OtpType
     ResetPassword,
     RoleChange,
 }
+
+public enum OauthProvider
+{
+    Google,
+    Apple,
+    FaceBook,
+    Twitter,
+    LinkedIn,
+    Github,
+    Instagram,
+    Microsoft,
+}
