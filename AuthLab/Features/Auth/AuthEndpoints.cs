@@ -81,23 +81,25 @@ public static class AuthEndpoints
             .RequireRateLimiting(RateLimitPolicyKeys.loginTokenBucket);
 
         // google login
-        authGroup.MapPost(
-            "google",
-            async (
-                [FromServices] GoogleLoginService googleLoginService,
-                [FromBody] GoogleLoginRequest? request,
-                CancellationToken ct
-            ) =>
-            {
-                if (request is null)
-                    return Results.BadRequest(
-                        new ApiError("Bad Request", "Empty or null Request Body", 400)
-                    );
+        authGroup
+            .MapPost(
+                "google",
+                async (
+                    [FromServices] GoogleLoginService googleLoginService,
+                    [FromBody] GoogleLoginRequest? request,
+                    CancellationToken ct
+                ) =>
+                {
+                    if (request is null)
+                        return Results.BadRequest(
+                            new ApiError("Bad Request", "Empty or null Request Body", 400)
+                        );
 
-                var response = await googleLoginService.GoogleLoginAsync(request, ct);
-                return response.ToMinimalApiResult();
-            }
-        );
+                    var response = await googleLoginService.GoogleLoginAsync(request, ct);
+                    return response.ToMinimalApiResult();
+                }
+            )
+            .RequireRateLimiting(RateLimitPolicyKeys.loginTokenBucket);
 
         // email comfirmation
         authGroup.MapPost(

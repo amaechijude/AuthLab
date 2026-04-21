@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace AuthLab.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260417161821_Init2")]
-    partial class Init2
+    [Migration("20260421195359_Init")]
+    partial class Init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,16 +25,47 @@ namespace AuthLab.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AuthLab.Common.Entities.OauthAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProviderUserSubject")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Provider", "ProviderUserSubject")
+                        .IsUnique();
+
+                    b.ToTable("OauthAccounts", (string)null);
+                });
+
             modelBuilder.Entity("AuthLab.Common.Entities.OtpCode", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset>("GeneratedOn")
+                    b.Property<DateTimeOffset>("ExpiresOn")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTimeOffset>("ExpiresOn")
+                    b.Property<DateTimeOffset>("GeneratedOn")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("HashedValue")
@@ -44,6 +75,13 @@ namespace AuthLab.Migrations
 
                     b.Property<int>("OtpType")
                         .HasColumnType("integer");
+
+                    b.Property<int>("RetryAttempt")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserEmail")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
@@ -177,6 +215,17 @@ namespace AuthLab.Migrations
                     b.ToTable("UserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("AuthLab.Common.Entities.OauthAccount", b =>
+                {
+                    b.HasOne("AuthLab.Common.Entities.User", "User")
+                        .WithMany("OauthAccounts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("AuthLab.Common.Entities.RefreshToken", b =>
                 {
                     b.HasOne("AuthLab.Common.Entities.User", "User")
@@ -205,6 +254,8 @@ namespace AuthLab.Migrations
 
             modelBuilder.Entity("AuthLab.Common.Entities.User", b =>
                 {
+                    b.Navigation("OauthAccounts");
+
                     b.Navigation("RefreshTokens");
                 });
 #pragma warning restore 612, 618

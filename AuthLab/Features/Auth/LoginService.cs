@@ -24,8 +24,7 @@ public class LoginRequestValidator : AbstractValidator<LoginRequest>
 public class LoginService(
     IPasswordHasher<User> passwordHasher,
     AppDbContext context,
-    TokenGenerator tokenGenerator,
-    IValidator<LoginRequest> validator
+    TokenGenerator tokenGenerator
 )
 {
     public async Task<ApiResponse<LoginResponse>> LoginAsync(
@@ -33,6 +32,7 @@ public class LoginService(
         CancellationToken ct
     )
     {
+        var validator = new LoginRequestValidator();
         var validationResult = await validator.ValidateAsync(request, cancellation: ct);
         if (!validationResult.IsValid)
             return ApiResponse<LoginResponse>.Validation(validationResult.Errors);

@@ -37,7 +37,7 @@ public sealed class GoogleLoginService(
         var (user, isNewUser) = await ResolveUserAsync(payload, cancellationToken);
 
         // Only fire MarkEmailConfirmed once, on account creation
-        if (isNewUser)
+        if (isNewUser || !user.EmailConfirmed)
             user.MarkEmailConfirmed();
 
         var refreshToken = RefreshToken.Create(user.Id);
@@ -92,14 +92,6 @@ public sealed class GoogleLoginService(
                 payload.Subject
             );
             context.OauthAccounts.Add(linkedAccount);
-
-            if (logger.IsEnabled(LogLevel.Information))
-                logger.LogInformation(
-                    "Linked Google account (subject {Subject}) to existing user {UserId}",
-                    payload.Subject,
-                    existingUser.Id
-                );
-
             return (existingUser, isNewUser: false);
         }
 
@@ -133,13 +125,6 @@ public sealed class GoogleLoginService(
             payload.Subject
         );
         context.OauthAccounts.Add(newOauthAccount);
-
-        if (logger.IsEnabled(LogLevel.Information))
-            logger.LogInformation(
-                "Created new user {UserId} via Google OAuth (subject {Subject})",
-                newUser.Id,
-                payload.Subject
-            );
 
         return (newUser, isNewUser: true);
     }
