@@ -1,12 +1,28 @@
 namespace AuthLab.Common.Entities;
 
-public class OauthAccount(Guid userId)
+public class OauthAccount
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; private init; }
 
-    public Guid UserId { get; private set; } = userId;
-    public User User { get; set; } = null!;
-    public OauthProvider Provider { get; set; }
-    public string ProviderUserSubject { get; set; } = string.Empty;
-    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public Guid UserId { get; private init; }
+    public User User { get; private set; } = null!;
+    public OauthProvider Provider { get; private init; }
+    public string ProviderUserSubject { get; private init; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; private init; }
+
+    public static OauthAccount Create(
+        Guid userId,
+        OauthProvider provider,
+        string providerUserSubject
+    )
+    {
+        return new OauthAccount
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = userId,
+            Provider = provider,
+            ProviderUserSubject = providerUserSubject,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+    }
 }

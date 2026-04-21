@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
-using AuthLab.Common.Entities;
 using AuthLab.Common.Exceptions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -9,21 +8,18 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace AuthLab.Features.Auth;
 
+public sealed record TokenGeneratorRequest(Guid UserId, IEnumerable<string> Roles);
+
 public sealed class TokenGenerator(IOptions<JwtOptions> options)
 {
     private readonly JwtOptions _options = options.Value;
 
-    public string GenerateToken(User user, List<string> roles)
+    public string GenerateToken(TokenGeneratorRequest request)
     {
-        if (!user.EmailConfirmed)
-        {
-            throw new EmailNotVerifiedException("User email is not verified.");
-        }
-
         var claims = new ClaimsIdentity(
             [
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                .. roles.Select(role => new Claim(ClaimTypes.Role, role)),
+                new Claim(JwtRegisteredClaimNames.Sub, request.UserId.ToString()),
+                .. request.Roles.Select(role => new Claim(ClaimTypes.Role, role)),
             ]
         );
         // Add roles

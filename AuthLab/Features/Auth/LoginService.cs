@@ -60,8 +60,8 @@ public class LoginService(
         var refreshToken = RefreshToken.Create(user.Id);
         context.RefreshTokens.Add(refreshToken);
 
-        var roles = user.Roles.Select(r => r.Name).ToList();
-        var accessToken = tokenGenerator.GenerateToken(user, roles);
+        var roles = user.Roles.Select(r => r.Name);
+        var accessToken = tokenGenerator.GenerateToken(new TokenGeneratorRequest(user.Id, roles));
 
         await context.SaveChangesAsync(ct);
 

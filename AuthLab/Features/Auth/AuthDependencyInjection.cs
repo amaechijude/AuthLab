@@ -64,6 +64,7 @@ public static class AuthDependencyInjection
             services.AddScoped<LoginService>();
             services.AddScoped<OnboardService>();
             services.AddScoped<VerifyOtpService>();
+            services.AddScoped<GoogleLoginService>();
 
             // Singleton
             services.AddSingleton<TokenGenerator>();

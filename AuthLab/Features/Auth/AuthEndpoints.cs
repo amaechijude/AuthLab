@@ -34,7 +34,9 @@ public static class AuthEndpoints
             ) =>
             {
                 if (request is null)
-                    return Results.BadRequest(new { Message = "Invalid request payload." });
+                    return Results.BadRequest(
+                        new ApiError("Bad Request", "Empty or null Request Body", 400)
+                    );
 
                 var response = await service.RegisterUserAsync(request, ct);
                 return response.ToMinimalApiResult();
@@ -50,28 +52,54 @@ public static class AuthEndpoints
             ) =>
             {
                 if (request is null)
-                    return Results.BadRequest(new { Message = "Invalid request payload." });
+                    return Results.BadRequest(
+                        new ApiError("Bad Request", "Empty or null Request Body", 400)
+                    );
 
                 var response = await service.ForgotPasswordAsync(request, ct);
                 return response.ToMinimalApiResult();
             }
         );
 
+        authGroup
+            .MapPost(
+                "login",
+                async (
+                    [FromServices] LoginService service,
+                    [FromBody] LoginRequest? request,
+                    CancellationToken ct
+                ) =>
+                {
+                    if (request is null)
+                        return Results.BadRequest(
+                            new ApiError("Bad Request", "Empty or null Request Body", 400)
+                        );
+                    var response = await service.LoginAsync(request, ct);
+                    return response.ToMinimalApiResult();
+                }
+            )
+            .RequireRateLimiting(RateLimitPolicyKeys.loginTokenBucket);
+
+        // google login
         authGroup.MapPost(
-            "login",
+            "google",
             async (
-                [FromServices] LoginService service,
-                [FromBody] LoginRequest? request,
+                [FromServices] GoogleLoginService googleLoginService,
+                [FromBody] GoogleLoginRequest? request,
                 CancellationToken ct
             ) =>
             {
                 if (request is null)
-                    return Results.BadRequest(new { Message = "Invalid request payload." });
-                var response = await service.LoginAsync(request, ct);
+                    return Results.BadRequest(
+                        new ApiError("Bad Request", "Empty or null Request Body", 400)
+                    );
+
+                var response = await googleLoginService.GoogleLoginAsync(request, ct);
                 return response.ToMinimalApiResult();
             }
-        )
-            .RequireRateLimiting(RateLimitPolicyKeys.loginTokenBucket);
+        );
+
+        // email comfirmation
         authGroup.MapPost(
             "verify",
             async (
@@ -81,12 +109,16 @@ public static class AuthEndpoints
             ) =>
             {
                 if (request is null)
-                    return Results.BadRequest(new { Message = "Invalid request payload." });
+                    return Results.BadRequest(
+                        new ApiError("Bad Request", "Empty or null Request Body", 400)
+                    );
 
                 var response = await service.ConfirmRegistrationEmailAsync(request, ct);
                 return response.ToMinimalApiResult();
             }
         );
+
+        // reset password
         authGroup.MapPost(
             "reset-password",
             async (
@@ -96,7 +128,9 @@ public static class AuthEndpoints
             ) =>
             {
                 if (request is null)
-                    return Results.BadRequest(new { Message = "Invalid request payload." });
+                    return Results.BadRequest(
+                        new ApiError("Bad Request", "Empty or null Request Body", 400)
+                    );
 
                 var response = await service.ResetPasswordAsync(request, ct);
                 return response.ToMinimalApiResult();
@@ -112,7 +146,9 @@ public static class AuthEndpoints
             ) =>
             {
                 if (request is null)
-                    return Results.BadRequest(new { Message = "Invalid request payload." });
+                    return Results.BadRequest(
+                        new ApiError("Bad Request", "Empty or null Request Body", 400)
+                    );
 
                 var response = await service.HandleAsync(request, ct);
                 return response.ToMinimalApiResult();

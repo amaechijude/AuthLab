@@ -11,7 +11,12 @@ using Microsoft.Extensions.Caching.Hybrid;
 
 namespace AuthLab.Features.Auth;
 
-public sealed record RegisterRequest(string Email, string Password, string? ConfirmPassword);
+public sealed record RegisterRequest(
+    string Email,
+    string FirstName,
+    string Password,
+    string? ConfirmPassword
+);
 
 public sealed record RegisterResponse(string Message, Guid OtpId);
 
@@ -24,6 +29,8 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
             .WithMessage("Email field must not be empty")
             .EmailAddress()
             .WithMessage("must be a valid email");
+
+        RuleFor(r => r.FirstName).NotEmpty().MinimumLength(2);
 
         RuleFor(x => x.Password)
             .MinimumLength(8)
@@ -76,10 +83,17 @@ public sealed partial class OnboardService(
             );
         }
 
+        var role = await context
+            .Roles.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Name == CustomAppRoles.Customer, cancellationToken: ct);
+
         var user = User.Create(request.Email);
         var hashedpassword = passwordHasher.HashPassword(user, request.Password);
         user.AddPasswordHash(hashedpassword);
         context.Users.Add(user);
+
+        if (role is not null)
+            user.Roles.Add(role);
 
         var (otpId, plainOtp) = await GenerateAndAddOtpToDbAndCache(
             user.Id,
