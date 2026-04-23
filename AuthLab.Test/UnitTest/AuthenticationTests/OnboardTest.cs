@@ -58,6 +58,7 @@ public class OnboardTest
         // Arrange
         var request = new RegisterRequest(
             Email: "test@example.com",
+            FirstName: "John",
             Password: "Password1!",
             ConfirmPassword: "Password1!"
         );
@@ -82,6 +83,7 @@ public class OnboardTest
         // Arrange
         var request = new RegisterRequest(
             Email: "not-an-email",
+            FirstName: "John",
             Password: "Password1!",
             ConfirmPassword: null
         );
@@ -101,6 +103,7 @@ public class OnboardTest
         // Arrange
         var request = new RegisterRequest(
             Email: "test@example.com",
+            FirstName: "John",
             Password: "weak",
             ConfirmPassword: null
         );
@@ -120,6 +123,7 @@ public class OnboardTest
         // Arrange
         var request = new RegisterRequest(
             Email: "test@example.com",
+            FirstName: "John",
             Password: "Password1!",
             ConfirmPassword: "Different1!"
         );
@@ -137,12 +141,13 @@ public class OnboardTest
     public async Task TestUserRegistration_DuplicateEmail_ReturnsBadRequest()
     {
         // Arrange — seed an existing user
-        var existingUser = User.Create("duplicate@example.com");
+        var existingUser = User.Create("duplicate@example.com", "john");
         _dbContext.Users.Add(existingUser);
         await _dbContext.SaveChangesAsync();
 
         var request = new RegisterRequest(
             Email: "duplicate@example.com",
+            FirstName: "John",
             Password: "Password1!",
             ConfirmPassword: null
         );
@@ -162,6 +167,7 @@ public class OnboardTest
         // Arrange
         var request = new RegisterRequest(
             Email: "persisted@example.com",
+            FirstName: "John",
             Password: "Password1!",
             ConfirmPassword: null
         );

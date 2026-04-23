@@ -83,17 +83,10 @@ public sealed partial class OnboardService(
             );
         }
 
-        var role = await context
-            .Roles.AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Name == CustomAppRoles.Customer, cancellationToken: ct);
-
-        var user = User.Create(request.Email);
+        var user = User.Create(request.Email, request.FirstName);
         var hashedpassword = passwordHasher.HashPassword(user, request.Password);
         user.AddPasswordHash(hashedpassword);
         context.Users.Add(user);
-
-        if (role is not null)
-            user.Roles.Add(role);
 
         var (otpId, plainOtp) = await GenerateAndAddOtpToDbAndCache(
             user.Id,

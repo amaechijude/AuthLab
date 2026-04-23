@@ -11,7 +11,7 @@ public static class AuthDependencyInjection
     extension(IServiceCollection services)
     {
         public IServiceCollection AddAuthFeature(bool isDevelopment) =>
-           services.ConfigureOptions().AddAuthServices().AddJwtAuthAndAthz(isDevelopment);
+            services.ConfigureOptions().AddAuthServices().AddJwtAuthAndAthz(isDevelopment);
 
         private IServiceCollection ConfigureOptions()
         {
@@ -106,18 +106,28 @@ public static class AuthDependencyInjection
 
                         ValidIssuer = issuer,
                         ValidAudience = audience,
+
+                        //
+                        ValidateIssuerSigningKey = true
                     };
 
                     beareOptions.Events = new JwtBearerEvents
                     {
+                        OnMessageReceived = ctx =>
+                        {
+                            // get token from cookie
+                            ctx.Token = ctx.Request.Cookies[AuthCookies.AccessToken];
+                            return Task.CompletedTask;
+                        },
                         OnAuthenticationFailed = ctx =>
                         {
                             if (ctx.Exception.GetType() == typeof(SecurityTokenNotYetValidException))
                             {
                                 ctx.Response.Cookies.Append(key: "token_expired", "true");
                             }
+
                             return Task.CompletedTask;
-                        },
+                        }
                     };
                 });
             services.AddAuthorization();

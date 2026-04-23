@@ -7,8 +7,11 @@ public class RefreshToken
 
     public Guid UserId { get; private init; }
     public User User { get; private set; } = null!;
+    public DateTimeOffset CreatedAt { get; private init; }
+    public DateTimeOffset ExpiresOn { get; private init; }
+    public bool IsExpired => DateTimeOffset.UtcNow > ExpiresOn;
 
-    public static RefreshToken Create(Guid userId)
+    public static RefreshToken Create(Guid userId, int daysToExpiry = 7)
     {
         return new RefreshToken
         {
@@ -16,6 +19,8 @@ public class RefreshToken
             Value = GenerateRefreshToken(),
 
             UserId = userId,
+            CreatedAt = DateTimeOffset.UtcNow,
+            ExpiresOn = DateTimeOffset.UtcNow.AddDays(daysToExpiry),
         };
     }
 

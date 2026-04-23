@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
+using AuthLab.Common.Data;
 using AuthLab.Common.Exceptions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -8,7 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace AuthLab.Features.Auth;
 
-public sealed record TokenGeneratorRequest(Guid UserId, IEnumerable<string> Roles);
+public sealed record TokenGeneratorRequest(Guid UserId, List<string> Roles);
 
 public sealed class TokenGenerator(IOptions<JwtOptions> options)
 {
@@ -16,6 +17,9 @@ public sealed class TokenGenerator(IOptions<JwtOptions> options)
 
     public string GenerateToken(TokenGeneratorRequest request)
     {
+        if (request.Roles.Count == 0)
+            request.Roles.Add(CustomAppRoles.Customer);
+
         var claims = new ClaimsIdentity(
             [
                 new Claim(JwtRegisteredClaimNames.Sub, request.UserId.ToString()),

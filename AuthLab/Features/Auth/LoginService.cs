@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AuthLab.Features.Auth;
 
-public sealed record LoginResponse(string AccesToken, string RefreshToken);
+public sealed record LoginResponse(string AccessToken, string RefreshToken);
 
 public sealed record LoginRequest(string Email, string Password);
 
@@ -60,7 +60,7 @@ public class LoginService(
         var refreshToken = RefreshToken.Create(user.Id);
         context.RefreshTokens.Add(refreshToken);
 
-        var roles = user.Roles.Select(r => r.Name);
+        var roles = user.Roles.Select(r => r.Name).ToList();
         var accessToken = tokenGenerator.GenerateToken(new TokenGeneratorRequest(user.Id, roles));
 
         await context.SaveChangesAsync(ct);

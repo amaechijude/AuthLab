@@ -1,6 +1,8 @@
+using AuthLab.Common.Data;
 using AuthLab.Features.ApiResponseFactory;
 using AuthLab.Features.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace AuthLab.Features.Auth;
 
@@ -65,8 +67,10 @@ public static class AuthEndpoints
             .MapPost(
                 "login",
                 async (
-                    [FromServices] LoginService service,
                     [FromBody] LoginRequest? request,
+                    [FromServices] LoginService service,
+                    HttpContext httpContext,
+                    IHostEnvironment env,
                     CancellationToken ct
                 ) =>
                 {
@@ -75,7 +79,24 @@ public static class AuthEndpoints
                             new ApiError("Bad Request", "Empty or null Request Body", 400)
                         );
                     var response = await service.LoginAsync(request, ct);
-                    return response.ToMinimalApiResult();
+
+                    if (!response.IsSuccess || response.Data is null)
+                        return response.ToMinimalApiResult();
+
+                    // accesstoken
+                    httpContext.Response.Cookies.Append(
+                        key: AuthCookies.AccessToken,
+                        value: response.Data.AccessToken,
+                        options: GetCookieOptions(env)
+                    );
+
+                    //refreshtoken
+                    httpContext.Response.Cookies.Append(
+                        key: AuthCookies.RefreshToken,
+                        value: response.Data.RefreshToken,
+                        options: GetCookieOptions(env, true)
+                    );
+                    return Results.NoContent();
                 }
             )
             .RequireRateLimiting(RateLimitPolicyKeys.loginTokenBucket);
@@ -87,6 +108,8 @@ public static class AuthEndpoints
                 async (
                     [FromServices] GoogleLoginService googleLoginService,
                     [FromBody] GoogleLoginRequest? request,
+                    HttpContext httpContext,
+                    IHostEnvironment env,
                     CancellationToken ct
                 ) =>
                 {
@@ -96,7 +119,24 @@ public static class AuthEndpoints
                         );
 
                     var response = await googleLoginService.GoogleLoginAsync(request, ct);
-                    return response.ToMinimalApiResult();
+
+                    if (!response.IsSuccess || response.Data is null)
+                        return response.ToMinimalApiResult();
+
+                    // accesstoken
+                    httpContext.Response.Cookies.Append(
+                        key: "access_token",
+                        value: response.Data.AccessToken,
+                        options: GetCookieOptions(env)
+                    );
+
+                    //refreshtoken
+                    httpContext.Response.Cookies.Append(
+                        key: "refresh_token",
+                        value: response.Data.RefreshToken,
+                        options: GetCookieOptions(env, true)
+                    );
+                    return Results.NoContent();
                 }
             )
             .RequireRateLimiting(RateLimitPolicyKeys.loginTokenBucket);
@@ -156,5 +196,37 @@ public static class AuthEndpoints
                 return response.ToMinimalApiResult();
             }
         );
+
+        authGroup.MapPost(
+            "logout",
+            async (AppDbContext context, HttpContext httpContext, CancellationToken ct) =>
+            {
+                var refreshToken = httpContext.Request.Cookies[AuthCookies.RefreshToken];
+                if (!string.IsNullOrWhiteSpace(refreshToken))
+                {
+                    await context
+                        .RefreshTokens.Where(rt => rt.Value == refreshToken)
+                        .ExecuteDeleteAsync(cancellationToken: ct);
+                }
+
+                httpContext.Response.Cookies.Delete(AuthCookies.AccessToken);
+                httpContext.Response.Cookies.Delete(AuthCookies.RefreshToken);
+
+                return Results.NoContent();
+            }
+        );
+    }
+
+    private static CookieOptions GetCookieOptions(IHostEnvironment env, bool isrefresh = false)
+    {
+        return new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = env.IsProduction(),
+            SameSite = env.IsProduction() ? SameSiteMode.Strict : SameSiteMode.Lax,
+            Expires = isrefresh
+                ? DateTimeOffset.UtcNow.AddDays(7)
+                : DateTimeOffset.UtcNow.AddMinutes(60),
+        };
     }
 }

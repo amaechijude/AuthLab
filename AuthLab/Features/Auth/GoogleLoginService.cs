@@ -34,11 +34,7 @@ public sealed class GoogleLoginService(
         if (!payload.EmailVerified)
             return ApiResponse<LoginResponse>.BadRequest("Google account email is not verified");
 
-        var (user, isNewUser) = await ResolveUserAsync(payload, cancellationToken);
-
-        // Only fire MarkEmailConfirmed once, on account creation
-        if (isNewUser || !user.EmailConfirmed)
-            user.MarkEmailConfirmed();
+        var user = await ResolveUserAsync(payload, cancellationToken);
 
         var refreshToken = RefreshToken.Create(user.Id);
         context.RefreshTokens.Add(refreshToken);
@@ -54,79 +50,24 @@ public sealed class GoogleLoginService(
         );
     }
 
-    /// <summary>
-    /// Resolves the application user for the given Google payload using this precedence:
-    ///   1. Existing OAuth account → return its user (already linked).
-    ///   2. Existing user by email → link a new OAuth account to them (account merging).
-    ///   3. Neither → create a brand-new user and OAuth account.
-    /// Returns the user and a flag indicating whether the user was just created.
-    /// </summary>
-    private async Task<(User user, bool isNewUser)> ResolveUserAsync(
+    private async Task<User> ResolveUserAsync(
         GoogleJsonWebSignature.Payload payload,
         CancellationToken cancellationToken
     )
     {
-        // --- 1. Happy path: OAuth account already exists ---
-        var existingOauthAccount = await context
-            .OauthAccounts.Include(a => a.User)
-            .ThenInclude(u => u.Roles)
-            .FirstOrDefaultAsync(
-                a => a.Provider == OauthProvider.Google && a.ProviderUserSubject == payload.Subject,
-                cancellationToken
-            );
-
-        if (existingOauthAccount is not null)
-            return (existingOauthAccount.User, isNewUser: false);
-
-        // --- 2. No OAuth account, but a user with this email already exists ---
-        //        Link the Google account to them rather than creating a duplicate.
         var existingUser = await context
             .Users.Include(u => u.Roles)
+            .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Email == payload.Email, cancellationToken);
 
         if (existingUser is not null)
-        {
-            var linkedAccount = OauthAccount.Create(
-                existingUser.Id,
-                OauthProvider.Google,
-                payload.Subject
-            );
-            context.OauthAccounts.Add(linkedAccount);
-            return (existingUser, isNewUser: false);
-        }
+            return existingUser;
 
-        // --- 3. Brand new user ---
-        var newUser = User.Create(payload.Email);
+        // Brand new user
+        var newUser = User.Create(payload);
         context.Users.Add(newUser);
 
-        var customerRole = await context.Roles.FirstOrDefaultAsync(
-            r => r.Name == CustomAppRoles.Customer,
-            cancellationToken
-        );
-
-        if (customerRole is null)
-        {
-            // The Customer role is a required seed — missing it is a configuration error.
-            logger.LogError(
-                "Required role '{Role}' was not found in the database. "
-                    + "The new user {UserId} will have no roles.",
-                CustomAppRoles.Customer,
-                newUser.Id
-            );
-        }
-        else
-        {
-            newUser.Roles.Add(customerRole);
-        }
-
-        var newOauthAccount = OauthAccount.Create(
-            newUser.Id,
-            OauthProvider.Google,
-            payload.Subject
-        );
-        context.OauthAccounts.Add(newOauthAccount);
-
-        return (newUser, isNewUser: true);
+        return newUser;
     }
 
     private async Task<GoogleJsonWebSignature.Payload?> ValidateGoogleJwtAsync(
