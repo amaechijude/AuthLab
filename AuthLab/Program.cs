@@ -1,6 +1,5 @@
 using AuthLab.Common.Data;
 using AuthLab.Common.Exceptions;
-using AuthLab.Features.ApiResponseFactory;
 using AuthLab.Features.Auth;
 using AuthLab.Features.cache;
 using AuthLab.Features.Email;
@@ -21,7 +20,7 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddCacheFeature();
 builder.Services.AddDatabaseConfig();
-builder.Services.AddAuthFeature(builder.Environment.IsDevelopment());
+builder.Services.AddAuthFeature(builder.Environment);
 builder.Services.AddEmailFeature();
 builder.Services.AddRateLimitingFeature();
 

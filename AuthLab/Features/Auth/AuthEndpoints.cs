@@ -226,7 +226,7 @@ public static class AuthEndpoints
             SameSite = env.IsProduction() ? SameSiteMode.Strict : SameSiteMode.Lax,
             Expires = isrefresh
                 ? DateTimeOffset.UtcNow.AddDays(7)
-                : DateTimeOffset.UtcNow.AddMinutes(60),
+                : DateTimeOffset.UtcNow.AddMinutes(JwtOptions.ExpiryInMinutes),
         };
     }
 }

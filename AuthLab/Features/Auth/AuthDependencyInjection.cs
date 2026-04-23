@@ -10,8 +10,8 @@ public static class AuthDependencyInjection
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddAuthFeature(bool isDevelopment) =>
-            services.ConfigureOptions().AddAuthServices().AddJwtAuthAndAthz(isDevelopment);
+        public IServiceCollection AddAuthFeature(IWebHostEnvironment environment) =>
+            services.ConfigureOptions().AddAuthServices().AddJwtAuthAndAthz(environment);
 
         private IServiceCollection ConfigureOptions()
         {
@@ -74,7 +74,7 @@ public static class AuthDependencyInjection
             return services;
         }
 
-        private IServiceCollection AddJwtAuthAndAthz(bool isDevelopment)
+        private IServiceCollection AddJwtAuthAndAthz(IWebHostEnvironment environment)
         {
             DotNetEnv.Env.TraversePath().Load();
             var secretKey =
@@ -96,7 +96,7 @@ public static class AuthDependencyInjection
                 })
                 .AddJwtBearer(beareOptions =>
                 {
-                    beareOptions.RequireHttpsMetadata = !isDevelopment;
+                    beareOptions.RequireHttpsMetadata = environment.IsProduction();
 
                     beareOptions.TokenValidationParameters = new TokenValidationParameters
                     {

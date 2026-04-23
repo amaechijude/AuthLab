@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text;
 using AuthLab.Common.Data;
-using AuthLab.Common.Exceptions;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -34,7 +33,7 @@ public sealed class TokenGenerator(IOptions<JwtOptions> options)
         {
             Subject = new ClaimsIdentity(claims),
             IssuedAt = DateTime.UtcNow,
-            Expires = DateTime.UtcNow.AddMinutes(15),
+            Expires = DateTime.UtcNow.AddMinutes(JwtOptions.ExpiryInMinutes),
             Issuer = _options.Issuer,
             Audience = _options.Audience,
             SigningCredentials = credentials,
@@ -57,7 +56,6 @@ public class JwtOptions
 
     [Required, MinLength(5, ErrorMessage = $"JWT {nameof(Audience)} is missing or invalid")]
     public string Audience { get; set; } = string.Empty;
-}
 
-public sealed class EmailNotVerifiedException(string message)
-    : AppExceptions(message, System.Net.HttpStatusCode.BadRequest);
+    public const int ExpiryInMinutes = 60;
+}
