@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Amaechi Ugwu",
+  "classifications": [
+    "Web",
+    "API",
+    "ASP.NET Core",
+    "Authentication",
+    "JWT",
+    "PostgreSQL"
+  ],
+  "identity": "AuthLab.Template",
+  "name": "AuthLab — ASP.NET Core Auth Starter",
+  "description": "A production-ready ASP.NET Core Web API template with JWT authentication, Google OAuth, email OTP verification, PostgreSQL (EF Core), FluentValidation, HybridCache, rate limiting, and Scalar API docs.",
+  "shortName": "authlab",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "sourceName": "AuthLab",
+  "preferNameDirectory": true,
+  "symbols": {
+    "Framework": {
+      "type": "parameter",
+      "description": "The target framework for the project.",
+      "datatype": "choice",
+      "choices": [
+        {
+          "choice": "net10.0",
+          "description": ".NET 10.0"
+        },
+        {
+          "choice": "net9.0",
+          "description": ".NET 9.0"
+        }
+      ],
+      "defaultValue": "net10.0",
+      "replaces": "net10.0"
+    },
+    "DbName": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "The default PostgreSQL database name.",
+      "defaultValue": "AuthLabDb",
+      "replaces": "AuthLabDb"
+    },
+    "JwtAudience": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "The JWT audience claim value.",
+      "defaultValue": "AuthLab",
+      "replaces": "AuthLab"
+    },
+    "JwtIssuer": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "The JWT issuer claim value.",
+      "defaultValue": "AuthLabClient",
+      "replaces": "AuthLabClient"
+    },
+    "IncludeTests": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Include the unit test project (AuthLab.Test).",
+      "defaultValue": "true"
+    },
+    "HostIdentifier": {
+      "type": "bind",
+      "binding": "HostIdentifier"
+    }
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "exclude": [
+        ".template.config/**",
+        ".git/**",
+        ".vs/**",
+        ".github/**",
+        "**/bin/**",
+        "**/obj/**",
+        "**/.env",
+        "**/*.user",
+        "load-test.js",
+        "error.md"
+      ],
+      "modifiers": [
+        {
+          "condition": "(!IncludeTests)",
+          "exclude": [
+            "AuthLab.Test/**",
+            "AuthLab.Test.csproj"
+          ]
+        }
+      ]
+    }
+  ],
+  "postActions": [
+    {
+      "id": "restore",
+      "description": "Restore NuGet packages",
+      "manualInstructions": [
+        {
+          "text": "Run 'dotnet restore' in the project directory."
+        }
+      ],
+      "actionId": "210D431B-A78B-4D2F-B762-4ED3E3EA9025",
+      "continueOnError": true
+    },
+    {
+      "id": "git-init",
+      "description": "Initialize git repository",
+      "actionId": "3A7C4B45-1F5D-4A30-959A-51B88E82B5D2",
+      "args": {
+        "executable": "git",
+        "args": "init"
+      },
+      "manualInstructions": [
+        {
+          "text": "Run 'git init' manually if this didn't execute."
+        }
+      ],
+      "continueOnError": true
+    },
+    {
+      "id": "open-readme",
+      "description": "Open README",
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5D",
+      "manualInstructions": [
+        {
+          "text": "Open README.md for setup instructions."
+        }
+      ],
+      "continueOnError": true
+    }
+  ]
+}

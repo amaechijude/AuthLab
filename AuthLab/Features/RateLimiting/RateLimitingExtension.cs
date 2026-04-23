@@ -1,6 +1,5 @@
 using System.Threading.RateLimiting;
 using AuthLab.Features.ApiResponseFactory;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace AuthLab.Features.RateLimiting;
 
@@ -19,7 +18,7 @@ public static class RateLimitingExtension
                 await context.HttpContext.Response.WriteAsJsonAsync(
                     new ApiError(
                         "RateLimiting",
-                        "Too many requests. Please try again later.",
+                        "Too many requests. Please try again in few minutes.",
                         StatusCodes.Status429TooManyRequests
                     ),
                     cancellationToken: ct

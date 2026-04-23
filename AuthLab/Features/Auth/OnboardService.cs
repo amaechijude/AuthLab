@@ -46,6 +46,7 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 
         RuleFor(r => r.ConfirmPassword)
             .Equal(r => r.Password)
+            .WithMessage("Password Mismatch")
             .When(x => !string.IsNullOrWhiteSpace(x.ConfirmPassword));
     }
 }

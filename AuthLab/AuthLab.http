@@ -4,7 +4,8 @@ POST {{AuthLab_HostAddress}}/auth/register
 Content-Type: application/json
 
 {
-    "email": "testt@example.com",
+    "email": "test@example.com",
+  "firstName": "Amaechi",
     "password": "Password123!",
     "confirmPassword": "Password123!"
 }
@@ -24,7 +25,7 @@ POST {{AuthLab_HostAddress}}/auth/login
 Content-Type: application/json
 
 {
-    "email": "testt@example.com",
+    "email": "test@example.com",
     "password": "Password123!"
 }
 
@@ -39,13 +40,14 @@ POST {{AuthLab_HostAddress}}/auth/verify
 Content-Type: application/json
 
 {
-  "otpId": "019d9c3e-666a-75a0-8e50-08b7c6b6642e",
-  "otpValue": "259704"
+  "otpId": "019db993-78ce-74df-86eb-843d578cdf88",
+  "otpValue": "123995"
 }
 ###
 
 GET {{AuthLab_HostAddress}}/auth/profile
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJBdXRoTGFiIiwiaXNzIjoiQXV0aExhYkNsaWVudCIsImV4cCI6MTc3NjY5MzQ4NiwiaWF0IjoxNzc2NjkyNTg2LCJzdWIiOiIwMTlkOWQyYi00OTNmLTcxN2QtOWI0ZC04NmM3MWFkMTU1NjYiLCJuYmYiOjE3NzY2OTI1ODZ9.BT30NVrqjGoxVJWhzOHePdZLhJNt0Rrls4ud4m7-0gU
+Cookie: access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJBdXRoTGFiIiwiaXNzIjoiQXV0aExhYkNsaWVudCIsImV4cCI6MTc3NjkzNTkyNCwiaWF0IjoxNzc2OTM1MDI0LCJzdWIiOiIwMTlkYjk5My03ODNmLTczMzctOTBmZS1iYWIyMDZjYTI3Y2IiLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJDdXN0b21lciIsIm5iZiI6MTc3NjkzNTAyNH0.3IeZmlcfPG7UKDz57zRrlj8fSvYq4zon8rP9KT-I5ds
+
 ###
 
 POST {{AuthLab_HostAddress}}/auth/resend-otp
